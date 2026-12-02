@@ -7,6 +7,8 @@ const PUBLIC_POSTS_CACHE_MS = 30000;
 const PUBLIC_IMAGES_CACHE_KEY = "haiwind-public-images-v2";
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const MAX_MUSIC_AUDIO_SIZE = 50 * 1024 * 1024;
+const MAX_POST_VIDEO_SIZE = 50 * 1024 * 1024;
+const VIDEO_UPLOAD_CHUNK_SIZE = 6 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -21,6 +23,10 @@ const ALLOWED_MUSIC_AUDIO_TYPES = new Map([
   [".oga", new Set(["audio/ogg", "application/ogg"])],
   [".wav", new Set(["audio/wav", "audio/x-wav", "audio/vnd.wave"])],
   [".flac", new Set(["audio/flac", "audio/x-flac"])],
+]);
+const ALLOWED_POST_VIDEO_TYPES = new Map([
+  [".mp4", new Set(["video/mp4", "application/mp4"])],
+  [".webm", new Set(["video/webm"])],
 ]);
 
 function mergePosts(...groups) {
@@ -257,6 +263,14 @@ export function publicImageUrl(path, download = false) {
   );
   if (download) url.searchParams.set("download", path.split("/").at(-1) || "image");
   return url.toString();
+}
+
+export function publicVideoUrl(path) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  return new URL(
+    `/storage/v1/object/public/blog-videos/${encodedPath}`,
+    supabaseConfig.url,
+  ).toString();
 }
 
 function withPostImages(post) {
@@ -609,6 +623,98 @@ export async function uploadMusicAudio(session, file) {
     `/storage/v1/object/public/music-files/${encodedPath}`,
     new URL(supabaseConfig.url).origin,
   ).toString();
+}
+
+export async function uploadPostVideo(session, file, onProgress = () => {}) {
+  const extension = file.name.match(/\.[^.]+$/)?.[0].toLowerCase();
+  const allowedTypes = ALLOWED_POST_VIDEO_TYPES.get(extension);
+  const isGenericType = !file.type || file.type === "application/octet-stream";
+  if (!allowedTypes || (!isGenericType && !allowedTypes.has(file.type))) {
+    throw new Error(`${file.name}：仅支持 MP4 或 WebM 视频。`);
+  }
+  if (!file.size) {
+    throw new Error(`${file.name}：视频文件为空。`);
+  }
+  if (file.size > MAX_POST_VIDEO_SIZE) {
+    throw new Error(`${file.name}：视频不能超过 50 MB。`);
+  }
+
+  const safeName =
+    file.name
+      .normalize("NFKD")
+      .replace(/[^a-zA-Z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(-100) || `video${extension}`;
+  const date = new Date().toISOString().slice(0, 10);
+  const path = `${session.user.id}/${date}/${crypto.randomUUID()}-${safeName}`;
+  const contentType = isGenericType ? [...allowedTypes][0] : file.type;
+  const encodeMetadata = (value) => btoa(value);
+  const headers = {
+    apikey: supabaseConfig.anonKey,
+    Authorization: `Bearer ${session.access_token}`,
+    "Tus-Resumable": "1.0.0",
+    "Upload-Length": String(file.size),
+    "Upload-Metadata": [
+      ["bucketName", "blog-videos"],
+      ["objectName", path],
+      ["contentType", contentType],
+    ].map(([key, value]) => `${key} ${encodeMetadata(value)}`).join(","),
+    "x-upsert": "false",
+  };
+  const baseUrl = new URL(supabaseConfig.url).origin;
+  let response;
+  try {
+    response = await fetch(`${baseUrl}/storage/v1/upload/resumable`, {
+      method: "POST",
+      headers,
+    });
+  } catch (error) {
+    throw new Error(`无法开始视频上传：${error.message}`);
+  }
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(
+      `Supabase 视频上传初始化失败（HTTP ${response.status}）：${detail || response.statusText}`,
+    );
+  }
+
+  const locationHeader = response.headers.get("Location");
+  if (!locationHeader) {
+    throw new Error("Supabase 未返回视频上传地址，请重试。");
+  }
+  const uploadUrl = new URL(locationHeader, baseUrl);
+  let offset = Number(response.headers.get("Upload-Offset") || 0);
+  while (offset < file.size) {
+    const end = Math.min(offset + VIDEO_UPLOAD_CHUNK_SIZE, file.size);
+    try {
+      response = await fetch(uploadUrl, {
+        method: "PATCH",
+        headers: {
+          apikey: supabaseConfig.anonKey,
+          Authorization: `Bearer ${session.access_token}`,
+          "Tus-Resumable": "1.0.0",
+          "Upload-Offset": String(offset),
+          "Content-Type": "application/offset+octet-stream",
+        },
+        body: file.slice(offset, end),
+      });
+    } catch (error) {
+      throw new Error(`视频分块上传中断（${Math.round(offset / file.size * 100)}%）：${error.message}`);
+    }
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error(
+        `Supabase 视频分块上传失败（HTTP ${response.status}）：${detail || response.statusText}`,
+      );
+    }
+    offset = Number(response.headers.get("Upload-Offset"));
+    if (!Number.isFinite(offset) || offset < end) {
+      throw new Error("Supabase 返回了无效的视频上传进度，请重试。");
+    }
+    onProgress(offset, file.size);
+  }
+
+  return path;
 }
 
 export async function deleteUploadedMusicAudio(session, source) {
