@@ -339,6 +339,40 @@ main article img {
   text-align: center;
 }
 
+.live-post-video-preview {
+  align-items: center;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(135deg, #1d2735, #394a61);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  justify-content: center;
+  position: relative;
+}
+
+.live-post-video-preview::before {
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  content: "";
+  height: 48px;
+  width: 48px;
+}
+
+.live-post-video-preview::after {
+  border-bottom: 8px solid transparent;
+  border-left: 12px solid #fff;
+  border-top: 8px solid transparent;
+  content: "";
+  left: calc(50% + 1px);
+  position: absolute;
+  top: calc(50% - 24px);
+}
+
+.live-post-video-preview span {
+  font-size: 0.82rem;
+}
+
 .live-post-image-more {
   background: rgba(0, 0, 0, 0.56);
   border-radius: 999px;
@@ -451,6 +485,19 @@ main article img.post-detail-image {
   margin: 0;
   max-height: 720px;
   object-fit: contain;
+  width: 100%;
+}
+
+.post-detail-video {
+  margin: 1.5rem 0;
+  white-space: normal;
+}
+
+.post-detail-video-player {
+  background: #080808;
+  display: block;
+  height: auto;
+  max-height: 720px;
   width: 100%;
 }
 
@@ -1380,6 +1427,10 @@ html[data-theme="dark"] .theme-icon-moon {
 }
 
 .home-updates .live-post-images {
+  border-radius: 3px 3px 0 0;
+}
+
+.home-updates .live-post-video-preview {
   border-radius: 3px 3px 0 0;
 }
 

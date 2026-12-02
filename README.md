@@ -42,6 +42,8 @@ GitHub Pages 只能托管静态文件，不能让浏览器直接写入 GitHub �
 
 单张图片最大 10 MB、每条动态最多 10 张、总大小最多 25 MB。Worker 只允许来自 `https://haiwinds.github.io` 的浏览器请求，并对连续错误凭据启用按 IP 计数的限流。静态动态会写入 `data/static-posts.json`，图片放在 `images/posts/`；首页、文章列表、动态详情和相册会与 Supabase 数据合并显示。若暂时无法部署 Cloudflare Worker，也可手动将动态 JSON 和图片提交到上述文件路径。公开仓库中的静态内容和图片对所有人可见，请勿发布私人或敏感内容。
 
+Supabase 管理后台支持上传 MP4/WebM 视频并插入普通动态，单个视频最多 50 MB，使用分块上传并存储在公开的 `blog-videos` 桶中。首次使用前，在 Supabase SQL Editor 执行 [`supabase/video-storage.sql`](supabase/video-storage.sql)，并确认项目的全局文件大小限制至少为 50 MB。视频对访客公开可访问，存储和流量受 Supabase 项目配额限制；静态备用发布器暂不支持视频上传。
+
 左侧栏头像可在 [`assets/js/site-settings.js`](assets/js/site-settings.js) 中通过 `avatarUrl` 更换为仓库内图片路径或可公开访问的图片 URL；支持的格式取决于访客浏览器（常见格式包括 JPG、PNG、WebP、GIF 和 SVG）。
 
 ## 仓库说明

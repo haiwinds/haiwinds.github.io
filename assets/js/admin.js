@@ -18,7 +18,8 @@ import {
   signOut,
   uploadImage,
   uploadMusicAudio,
-} from "./supabase.js?v=20261105-2";
+  uploadPostVideo,
+} from "./supabase.js?v=20261202-1";
 
 const loginPanel = document.querySelector("[data-login-panel]");
 const dashboard = document.querySelector("[data-dashboard]");
@@ -38,6 +39,8 @@ const imageInput = document.querySelector("#image-files");
 const publishImageInput = document.querySelector("#post-image-files");
 const inlineImageInput = document.querySelector("#inline-image-file");
 const inlineImageButton = document.querySelector("[data-insert-inline-image]");
+const inlineVideoInput = document.querySelector("#inline-video-file");
+const inlineVideoButton = document.querySelector("[data-insert-inline-video]");
 const postContentInput = document.querySelector("#post-content");
 const selectedImage = document.querySelector("[data-selected-image]");
 const selectedImageCount = document.querySelector("[data-selected-image-count]");
@@ -67,7 +70,7 @@ function setSelectedLocalFiles(files) {
   selectedLocalFiles = [...files];
 }
 
-function insertInlineImageMarker(marker) {
+function insertInlineMediaMarker(marker) {
   const content = postContentInput.value;
   const start = inlineSelection?.start ?? postContentInput.selectionStart;
   const end = inlineSelection?.end ?? postContentInput.selectionEnd;
@@ -76,7 +79,7 @@ function insertInlineImageMarker(marker) {
   const after = end < content.length && content[end] !== "\n" ? "\n" : "";
   const insertion = `${before}${marker}${after}`;
   if (content.length - (end - start) + insertion.length > postContentInput.maxLength) {
-    setMessage(publishMessage, "正文已达到字数上限，无法插入图片。", true);
+    setMessage(publishMessage, "正文已达到字数上限，无法插入图片或视频。", true);
     return false;
   }
   postContentInput.setRangeText(insertion, start, end, "end");
@@ -496,7 +499,7 @@ function createImageCard(object) {
       selectedNewImagePaths.push(path);
       updateSelectedImageMessage();
     }
-    insertInlineImageMarker(`{{image:library:${encodeURIComponent(path)}}}`);
+    insertInlineMediaMarker(`{{image:library:${encodeURIComponent(path)}}}`);
   });
   const attachExisting = document.createElement("button");
   attachExisting.type = "button";
@@ -823,9 +826,43 @@ inlineImageInput.addEventListener("change", () => {
     return;
   }
   const record = { file, inlineId: crypto.randomUUID() };
-  if (insertInlineImageMarker(`{{image:local:${record.inlineId}}}`)) {
+  if (insertInlineMediaMarker(`{{image:local:${record.inlineId}}}`)) {
     setSelectedLocalFiles([...selectedLocalFiles, record]);
     updateSelectedImageMessage();
+  }
+});
+
+inlineVideoButton.addEventListener("click", () => {
+  inlineSelection = {
+    start: postContentInput.selectionStart,
+    end: postContentInput.selectionEnd,
+  };
+  inlineVideoInput.click();
+});
+
+inlineVideoInput.addEventListener("change", async () => {
+  const [file] = inlineVideoInput.files;
+  inlineVideoInput.value = "";
+  if (!file) return;
+
+  inlineVideoButton.disabled = true;
+  try {
+    setMessage(publishMessage, `正在准备上传视频 ${file.name}…`);
+    const path = await uploadPostVideo(session, file, (uploaded, total) => {
+      setMessage(
+        publishMessage,
+        `正在上传视频（${Math.floor(uploaded / total * 100)}%）…`,
+      );
+    });
+    if (!insertInlineMediaMarker(`{{video:${encodeURIComponent(path)}}}`)) {
+      setMessage(publishMessage, "视频已上传，但正文空间不足，未能插入视频标记。", true);
+      return;
+    }
+    setMessage(publishMessage, "视频已上传并插入正文，发布动态后访客即可播放。");
+  } catch (error) {
+    setMessage(publishMessage, `视频上传失败：${error.message}`, true);
+  } finally {
+    inlineVideoButton.disabled = false;
   }
 });
 

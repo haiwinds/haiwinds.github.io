@@ -1,7 +1,8 @@
 import {
   getPublicPost,
   publicImageUrl,
-} from "./supabase.js?v=20261102-3";
+  publicVideoUrl,
+} from "./supabase.js?v=20261202-1";
 
 const status = document.querySelector("[data-post-status]");
 const article = document.querySelector("[data-post-content]");
@@ -49,25 +50,47 @@ function createImageFigure(path, index, inline = false) {
   return figure;
 }
 
+function createVideoFigure(path) {
+  const figure = document.createElement("figure");
+  figure.className = "post-detail-video";
+  const video = document.createElement("video");
+  video.className = "post-detail-video-player";
+  video.src = publicVideoUrl(path);
+  video.controls = true;
+  video.preload = "metadata";
+  video.playsInline = true;
+  video.setAttribute("aria-label", "动态视频");
+  video.addEventListener("error", () => {
+    const error = document.createElement("span");
+    error.className = "post-detail-image-error";
+    error.textContent = "视频暂时无法加载，请检查 Supabase 视频存储配置。";
+    figure.replaceChildren(error);
+  }, { once: true });
+  figure.append(video);
+  return figure;
+}
+
 function renderPostBody(content, postImages) {
   const usedImageIndices = new Set();
-  const markerPattern = /\{\{image:([^}]+)\}\}/g;
+  const markerPattern = /\{\{(image|video):([^}]+)\}\}/g;
   let cursor = 0;
   let match;
   while ((match = markerPattern.exec(content))) {
     body.append(document.createTextNode(content.slice(cursor, match.index)));
     let path;
     try {
-      path = decodeURIComponent(match[1]);
+      path = decodeURIComponent(match[2]);
     } catch {
       path = "";
     }
-    const imageIndex = postImages.indexOf(path);
-    if (imageIndex < 0) {
-      body.append(document.createTextNode(match[0]));
-    } else {
+    if (match[1] === "video" && path) {
+      body.append(createVideoFigure(path));
+    } else if (match[1] === "image" && postImages.includes(path)) {
+      const imageIndex = postImages.indexOf(path);
       body.append(createImageFigure(path, imageIndex, true));
       usedImageIndices.add(imageIndex);
+    } else {
+      body.append(document.createTextNode(match[0]));
     }
     cursor = markerPattern.lastIndex;
   }

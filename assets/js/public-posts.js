@@ -2,7 +2,7 @@ import {
   listPublicPosts,
   publicImageUrl,
   searchPublicPosts,
-} from "./supabase.js?v=20261102-3";
+} from "./supabase.js?v=20261202-1";
 
 const feed = document.querySelector("[data-live-feed]");
 const status = document.querySelector("[data-live-feed-status]");
@@ -42,7 +42,8 @@ async function searchFeed() {
 function renderPost(post) {
   const card = document.createElement("a");
   card.className = "live-post";
-  if (post.images.length) card.classList.add("has-image");
+  const videoMarker = post.content.match(/\{\{video:([^}]+)\}\}/);
+  if (post.images.length || videoMarker) card.classList.add("has-image");
   card.href = `/post/view/?id=${encodeURIComponent(post.id)}`;
   card.setAttribute("aria-label", `查看动态：${post.title || "动态"}`);
 
@@ -87,6 +88,16 @@ function renderPost(post) {
       gallery.append(more);
     }
     card.append(gallery);
+  }
+
+  if (videoMarker) {
+    const preview = document.createElement("div");
+    preview.className = "live-post-video-preview";
+    preview.setAttribute("aria-label", "包含视频，打开动态播放");
+    const label = document.createElement("span");
+    label.textContent = "视频动态";
+    preview.append(label);
+    card.append(preview);
   }
 
   const date = document.createElement("time");
