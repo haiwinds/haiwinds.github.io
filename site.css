@@ -309,6 +309,10 @@ main article img {
   grid-template-rows: minmax(0, 1fr);
 }
 
+.live-post-images[data-count="2"] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .live-post-images img {
   display: block;
   height: 100%;
