@@ -15,12 +15,13 @@ applyTheme(localStorage.getItem(themeStorageKey));
 
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme(root.dataset.theme);
+});
 
-  for (const button of document.querySelectorAll("[data-theme-toggle]")) {
-    button.addEventListener("click", () => {
-      const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
-      localStorage.setItem(themeStorageKey, nextTheme);
-      applyTheme(nextTheme);
-    });
-  }
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-theme-toggle]");
+  if (!button) return;
+
+  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem(themeStorageKey, nextTheme);
+  applyTheme(nextTheme);
 });

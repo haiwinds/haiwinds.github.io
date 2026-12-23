@@ -4,21 +4,13 @@ import {
   publicVideoUrl,
 } from "./supabase.js?v=20261202-1";
 
-const status = document.querySelector("[data-post-status]");
-const article = document.querySelector("[data-post-content]");
-const title = document.querySelector("[data-post-title]");
-const date = document.querySelector("[data-post-date]");
-const body = document.querySelector("[data-post-body]");
-const images = document.querySelector("[data-post-images]");
-const postId = new URLSearchParams(location.search).get("id");
-
-function showMessage(message, isError = false) {
+function showMessage(status, message, isError = false) {
   status.textContent = message;
   status.classList.toggle("is-error", isError);
   status.hidden = false;
 }
 
-function createImageFigure(path, index, inline = false) {
+function createImageFigure(path, index, images, inline = false) {
   const figure = document.createElement("figure");
   figure.className = "post-detail-photo";
   const imageLink = document.createElement("a");
@@ -70,7 +62,7 @@ function createVideoFigure(path) {
   return figure;
 }
 
-function renderPostBody(content, postImages) {
+function renderPostBody(body, images, content, postImages) {
   const usedImageIndices = new Set();
   const markerPattern = /\{\{(image|video):([^}]+)\}\}/g;
   let cursor = 0;
@@ -87,7 +79,7 @@ function renderPostBody(content, postImages) {
       body.append(createVideoFigure(path));
     } else if (match[1] === "image" && postImages.includes(path)) {
       const imageIndex = postImages.indexOf(path);
-      body.append(createImageFigure(path, imageIndex, true));
+      body.append(createImageFigure(path, imageIndex, images, true));
       usedImageIndices.add(imageIndex);
     } else {
       body.append(document.createTextNode(match[0]));
@@ -98,30 +90,44 @@ function renderPostBody(content, postImages) {
   return usedImageIndices;
 }
 
-async function loadPost() {
+export async function renderPostDetail(container, postId) {
+  const status = container.querySelector("[data-post-status]");
+  const article = container.querySelector("[data-post-content]");
+  const title = container.querySelector("[data-post-title]");
+  const date = container.querySelector("[data-post-date]");
+  const body = container.querySelector("[data-post-body]");
+  const images = container.querySelector("[data-post-images]");
+
+  if (!status || !article || !title || !date || !body || !images) {
+    throw new Error("动态详情页面结构不完整。");
+  }
+
   if (!postId || !/^(?:[0-9a-f-]{36}|static-[a-z0-9-]+)$/i.test(postId)) {
-    showMessage("动态链接无效。", true);
+    showMessage(status, "动态链接无效。", true);
     return;
   }
 
   try {
     const post = await getPublicPost(postId);
     if (!post) {
-      showMessage("这条动态不存在，或已被作者下架。", true);
+      showMessage(status, "这条动态不存在，或已被作者下架。", true);
       return;
     }
 
     title.textContent = post.title || "动态";
+    body.replaceChildren();
+    images.replaceChildren();
+    images.classList.remove("post-detail-image-error");
     date.dateTime = post.created_at;
     date.textContent = new Date(post.created_at).toLocaleString("zh-CN", {
       dateStyle: "long",
       timeStyle: "short",
     });
-    const inlineImageIndices = renderPostBody(post.content, post.images);
+    const inlineImageIndices = renderPostBody(body, images, post.content, post.images);
 
     for (const [index, path] of post.images.entries()) {
       if (!inlineImageIndices.has(index)) {
-        images.append(createImageFigure(path, index));
+        images.append(createImageFigure(path, index, images));
       }
     }
 
@@ -129,8 +135,11 @@ async function loadPost() {
     status.hidden = true;
     document.title = `${post.title || "动态"} | Haiwind`;
   } catch (error) {
-    showMessage(`加载动态失败：${error.message}`, true);
+    showMessage(status, `加载动态失败：${error.message}`, true);
   }
 }
 
-loadPost();
+const detailRoot = document.querySelector(".post-detail-main");
+if (detailRoot) {
+  renderPostDetail(detailRoot, new URLSearchParams(location.search).get("id"));
+}

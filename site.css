@@ -1084,6 +1084,24 @@ html[data-theme="dark"] .sidebar-music-skip:hover:not(:disabled) {
   overscroll-behavior: contain;
 }
 
+.post-detail-route {
+  background: var(--site-background);
+}
+
+.post-detail-route .post-detail-main {
+  min-height: 100%;
+}
+
+.post-detail-main .page-actions {
+  justify-content: flex-end;
+  margin-bottom: 1.25rem;
+  position: static;
+}
+
+.post-detail-main .theme-toggle {
+  color: var(--site-ink);
+}
+
 .posts-main {
   height: 100vh;
   min-width: 0;
