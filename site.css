@@ -5,7 +5,7 @@
   --accent: #2563eb;
   --paper: #f5f7fb;
   --line: #e5eaf2;
-  --site-background: #f5f3f0;
+  --site-background: #fff;
   --site-surface: #fff;
   --site-ink: #171717;
   --site-muted: #777;
@@ -442,8 +442,8 @@ main article img {
 }
 
 .post-detail-body {
-  color: var(--site-copy);
-  font-size: 1.08rem;
+  color: var(--site-ink);
+  font-size: 1.2rem;
   line-height: 1.85;
   margin: 1.08em 0;
   overflow-wrap: anywhere;
