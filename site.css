@@ -31,7 +31,7 @@ html[data-theme="dark"] {
   --accent: #8ab4ff;
   --paper: #151922;
   --line: #343c4a;
-  --site-background: #151922;
+  --site-background: #000;
   --site-surface: #202633;
   --site-ink: #e7eaf0;
   --site-muted: #a3adbd;
