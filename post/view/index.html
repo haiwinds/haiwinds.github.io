@@ -8,34 +8,56 @@
     <title>博客动态 | Haiwind</title>
     <link rel="icon" type="image/png" href="/images/haiwind-favicon.png?v=20261109-1" sizes="64x64">
     <script src="/assets/js/site-theme.js?v=20261102-2"></script>
-    <link rel="stylesheet" href="/site.css?v=20261205-1">
+    <link rel="stylesheet" href="/site.css?v=20261224-2">
     <link rel="stylesheet" href="/admin/admin.css">
+    <script type="module" src="/assets/js/site-shell.js?v=20261026-1"></script>
+    <script type="module" src="/assets/js/site-music.js?v=20261105-2"></script>
+    <script type="module" src="/assets/js/site-navigation.js?v=20261224-2"></script>
     <script type="module" src="/assets/js/post-detail.js?v=20261202-1"></script>
   </head>
-  <body class="admin-page">
-    <header class="admin-header">
-      <a class="admin-brand" href="/">Haiwind <span>博客动态</span></a>
-      <nav class="post-detail-nav" aria-label="页面导航">
-        <button class="theme-toggle theme-toggle-page" data-theme-toggle type="button" aria-label="切换到夜间模式" aria-pressed="false">
-          <svg class="theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle class="theme-icon-sun" cx="12" cy="12" r="4"></circle>
-            <path class="theme-icon-sun" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
-            <path class="theme-icon-moon" d="M20.2 15.6A8.5 8.5 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"></path>
-          </svg>
-        </button>
-        <a class="admin-back-link" href="/post/">返回动态列表</a>
-        <a class="post-detail-admin-link" href="/admin/">管理博客</a>
-      </nav>
-    </header>
-    <main class="post-detail-main">
-      <a class="post-detail-back" href="/post/">← 返回动态列表</a>
-      <p class="admin-message" data-post-status role="status" aria-live="polite">正在加载动态…</p>
-      <article class="post-detail-card" data-post-content hidden>
-        <time class="live-post-date" data-post-date></time>
-        <h1 data-post-title></h1>
-        <div class="post-detail-body" data-post-body></div>
-        <div class="post-detail-gallery" data-post-images></div>
-      </article>
-    </main>
+  <body class="home-page">
+    <div class="home-shell">
+      <aside class="home-sidebar">
+        <div class="home-profile">
+          <a class="home-avatar" href="/" aria-label="Haiwind 博客首页">
+            <img data-site-avatar src="/images/avatar.jpg?v=20261029-1" alt="" loading="eager" decoding="async" fetchpriority="high">
+          </a>
+          <a class="home-brand" href="/">Haiwind の Blog</a>
+          <p class="home-tagline">穷极一生，<br>只为找到一双为我流泪的眼睛。</p>
+        </div>
+        <nav class="home-nav" aria-label="主导航">
+          <a href="/">首页</a>
+          <a class="is-current" href="/post/" aria-current="page">文章</a>
+          <a href="/gallery/">相册</a>
+          <a href="/about/">关于</a>
+        </nav>
+        <div class="home-sidebar-footer">
+          <span>© 2026 Haiwind</span>
+          <a href="/admin/">管理博客</a>
+        </div>
+      </aside>
+      <main class="home-main">
+        <div class="post-detail-main">
+          <div class="page-actions">
+            <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到夜间模式" aria-pressed="false">
+              <svg class="theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="theme-icon-sun" cx="12" cy="12" r="4"></circle>
+                <path class="theme-icon-sun" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+                <path class="theme-icon-moon" d="M20.2 15.6A8.5 8.5 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"></path>
+              </svg>
+            </button>
+            <a class="post-detail-admin-link" href="/admin/">管理博客</a>
+          </div>
+          <a class="post-detail-back" href="/post/">← 返回动态列表</a>
+          <p class="admin-message" data-post-status role="status" aria-live="polite">正在加载动态…</p>
+          <article class="post-detail-card" data-post-content hidden>
+            <time class="live-post-date" data-post-date></time>
+            <h1 data-post-title></h1>
+            <div class="post-detail-body" data-post-body></div>
+            <div class="post-detail-gallery" data-post-images></div>
+          </article>
+        </div>
+      </main>
+    </div>
   </body>
 </html>
