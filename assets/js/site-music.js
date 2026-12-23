@@ -257,12 +257,7 @@ function showTrack(index, { autoplay = false } = {}) {
     audio.addEventListener("play", () => setButtonIcon(playPause, "pause", "暂停"));
     audio.addEventListener("pause", () => setButtonIcon(playPause, "play", "播放"));
     audio.addEventListener("ended", () => {
-      if (currentIndex + 1 < tracks.length) {
-        showTrack(currentIndex + 1, { autoplay: true });
-        return;
-      }
-      setButtonIcon(playPause, "play", "播放");
-      status.textContent = "歌单播放完毕。";
+      showTrack((currentIndex + 1) % tracks.length, { autoplay: true });
     });
     audio.addEventListener("error", () => {
       status.textContent = `音频无法播放，请检查文件路径：${track.title}`;
