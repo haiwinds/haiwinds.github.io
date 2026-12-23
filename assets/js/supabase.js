@@ -422,6 +422,63 @@ export async function listPublicImages() {
   }
 }
 
+export async function listPublicCarouselImages() {
+  if (!isConfigured()) return [];
+  const query = new URLSearchParams({
+    select: "image_path,created_at",
+    order: "created_at.desc",
+    limit: "1000",
+  });
+  const images = await request(
+    `/rest/v1/homepage_carousel_images?${query}`,
+  );
+  return images.map((image) => ({
+    id: image.image_path,
+    name: image.image_path.split("/").at(-1),
+    path: image.image_path,
+    created_at: image.created_at,
+  }));
+}
+
+export async function listAdminCarouselImages(session) {
+  const query = new URLSearchParams({
+    select: "image_path,created_at",
+    order: "created_at.desc",
+    limit: "1000",
+  });
+  const images = await request(
+    `/rest/v1/homepage_carousel_images?${query}`,
+    { token: session.access_token },
+  );
+  return images.map((image) => ({
+    id: image.image_path,
+    name: image.image_path.split("/").at(-1),
+    path: image.image_path,
+    created_at: image.created_at,
+  }));
+}
+
+export async function addCarouselImage(session, imagePath) {
+  return request("/rest/v1/homepage_carousel_images", {
+    method: "POST",
+    body: {
+      image_path: imagePath,
+      created_by: session.user.id,
+    },
+    token: session.access_token,
+    headers: { Prefer: "return=minimal" },
+  });
+}
+
+export async function removeCarouselImage(session, imagePath) {
+  const query = new URLSearchParams({ image_path: `eq.${imagePath}` });
+  return request(`/rest/v1/homepage_carousel_images?${query}`, {
+    method: "DELETE",
+    token: session.access_token,
+    headers: { Prefer: "return=minimal" },
+  });
+}
+
 function mergeImages(...groups) {
   const imagesByPath = new Map();
   for (const images of groups) {
@@ -838,6 +895,16 @@ export async function uploadImage(session, file) {
   });
   sessionStorage.removeItem(PUBLIC_IMAGES_CACHE_KEY);
   return path;
+}
+
+export async function deleteUploadedImage(session, path) {
+  if (!path.startsWith(`${session.user.id}/`)) return;
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  await request(`/storage/v1/object/blog-images/${encodedPath}`, {
+    method: "DELETE",
+    token: session.access_token,
+  });
+  sessionStorage.removeItem(PUBLIC_IMAGES_CACHE_KEY);
 }
 
 export async function listAdminImages(session) {

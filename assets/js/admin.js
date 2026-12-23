@@ -4,14 +4,18 @@ import {
   isBlogAdmin,
   isConfigured,
   addMusicTrack,
+  addCarouselImage,
+  deleteUploadedImage,
   deleteUploadedMusicAudio,
   deleteMusicTrack,
   listAdminImages,
+  listAdminCarouselImages,
   listAdminMusicTracks,
   reorderMusicTracks,
   listAdminPosts,
   publicImageUrl,
   publishPost,
+  removeCarouselImage,
   setPostPublished,
   attachPostImage,
   signIn,
@@ -19,7 +23,7 @@ import {
   uploadImage,
   uploadMusicAudio,
   uploadPostVideo,
-} from "./supabase.js?v=20261202-1";
+} from "./supabase.js?v=20261224-1";
 
 const loginPanel = document.querySelector("[data-login-panel]");
 const dashboard = document.querySelector("[data-dashboard]");
@@ -28,13 +32,17 @@ const staticPublishDashboardSlot = document.querySelector("[data-static-publish-
 const loginForm = document.querySelector("[data-login-form]");
 const publishForm = document.querySelector("[data-publish-form]");
 const uploadForm = document.querySelector("[data-upload-form]");
+const carouselUploadForm = document.querySelector("[data-carousel-upload-form]");
 const loginMessage = document.querySelector("[data-login-message]");
 const pageMessage = document.querySelector("[data-page-message]");
 const publishMessage = document.querySelector("[data-publish-message]");
 const uploadMessage = document.querySelector("[data-upload-message]");
+const carouselUploadMessage = document.querySelector("[data-carousel-upload-message]");
 const adminEmail = document.querySelector("[data-admin-email]");
 const postList = document.querySelector("[data-admin-posts]");
 const imageList = document.querySelector("[data-admin-images]");
+const carouselImageList = document.querySelector("[data-admin-carousel-images]");
+const carouselImageInput = document.querySelector("#carousel-image-files");
 const imageInput = document.querySelector("#image-files");
 const publishImageInput = document.querySelector("#post-image-files");
 const inlineImageInput = document.querySelector("#inline-image-file");
@@ -514,6 +522,50 @@ function createImageCard(object) {
   return card;
 }
 
+function createCarouselImageCard(object) {
+  const card = document.createElement("article");
+  card.className = "admin-image-card";
+  const image = document.createElement("img");
+  image.src = publicImageUrl(object.path);
+  image.alt = object.name;
+  image.loading = "lazy";
+  const name = document.createElement("p");
+  name.className = "admin-image-name";
+  name.textContent = object.name;
+  const actions = document.createElement("div");
+  actions.className = "admin-image-actions";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "admin-button admin-button-secondary";
+  remove.textContent = "移出轮播";
+  remove.addEventListener("click", async () => {
+    remove.disabled = true;
+    try {
+      await removeCarouselImage(session, object.path);
+      setMessage(carouselUploadMessage, "已从首页轮播中移除；图片文件仍保留在图库中。");
+      await refreshCarouselImages();
+    } catch (error) {
+      setMessage(carouselUploadMessage, `移除轮播图片失败：${error.message}`, true);
+      remove.disabled = false;
+    }
+  });
+  actions.append(remove);
+  card.append(image, name, actions);
+  return card;
+}
+
+async function refreshCarouselImages() {
+  const images = await listAdminCarouselImages(session);
+  const cards = images.map(createCarouselImageCard);
+  carouselImageList.replaceChildren(...cards);
+  if (!cards.length) {
+    const empty = document.createElement("p");
+    empty.className = "admin-empty";
+    empty.textContent = "还没有单独添加的轮播图片；已发布相册图片也会自动轮播。";
+    carouselImageList.append(empty);
+  }
+}
+
 async function refreshPosts() {
   const posts = await listAdminPosts(session);
   const selectedId = existingPostSelect.value;
@@ -604,6 +656,15 @@ async function showDashboard(currentSession) {
     await Promise.all([refreshPosts(), refreshImages(), refreshMusicTracks()]);
   } catch (error) {
     setMessage(pageMessage, error.message, true);
+  }
+  try {
+    await refreshCarouselImages();
+  } catch (error) {
+    setMessage(
+      carouselUploadMessage,
+      `轮播图片管理暂不可用：${error.message}。请确认已执行 supabase/homepage-carousel.sql。`,
+      true,
+    );
   }
 }
 
@@ -777,6 +838,73 @@ uploadForm.addEventListener("submit", async (event) => {
       `相册发布未完成（已上传 ${uploaded}/${files.length} 张）：${error.message}${uploaded ? " 已上传的图片仍保存在图库中。" : ""}`,
       true,
     );
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+carouselUploadForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const files = [...carouselImageInput.files];
+  if (!files.length) {
+    setMessage(carouselUploadMessage, "请先选择至少一张图片。", true);
+    return;
+  }
+  if (files.length > 10) {
+    setMessage(carouselUploadMessage, "每次最多选择 10 张轮播图片。", true);
+    return;
+  }
+
+  const submit = carouselUploadForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  let added = 0;
+  try {
+    for (const file of files) {
+      setMessage(
+        carouselUploadMessage,
+        `正在添加图片（${added + 1}/${files.length}）：${file.name}`,
+      );
+      const path = await uploadImage(session, file);
+      try {
+        await addCarouselImage(session, path);
+      } catch (error) {
+        try {
+          await deleteUploadedImage(session, path);
+        } catch (cleanupError) {
+          throw new Error(
+            `${error.message}；上传文件清理失败：${cleanupError.message}`,
+          );
+        }
+        throw error;
+      }
+      added += 1;
+    }
+    carouselImageInput.value = "";
+    setMessage(carouselUploadMessage, `已添加 ${added} 张首页轮播图片。`);
+    try {
+      await Promise.all([refreshCarouselImages(), refreshImages()]);
+    } catch (error) {
+      setMessage(
+        carouselUploadMessage,
+        `已添加 ${added} 张首页轮播图片，但列表刷新失败：${error.message}`,
+        true,
+      );
+    }
+  } catch (error) {
+    setMessage(
+      carouselUploadMessage,
+      `轮播图片添加中断（已完成 ${added}/${files.length} 张）：${error.message}`,
+      true,
+    );
+    try {
+      await refreshCarouselImages();
+    } catch (refreshError) {
+      setMessage(
+        carouselUploadMessage,
+        `轮播图片添加中断（已完成 ${added}/${files.length} 张）：${error.message}；列表刷新失败：${refreshError.message}`,
+        true,
+      );
+    }
   } finally {
     submit.disabled = false;
   }

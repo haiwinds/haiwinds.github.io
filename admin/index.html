@@ -7,10 +7,10 @@
     <meta name="description" content="Haiwind 博客管理后台">
     <title>博客管理 | Haiwind</title>
     <link rel="icon" type="image/png" href="/images/haiwind-favicon.png?v=20261109-1" sizes="64x64">
-    <link rel="stylesheet" href="/site.css?v=20261205-1">
+    <link rel="stylesheet" href="/site.css?v=20261224-1">
     <link rel="stylesheet" href="/admin/admin.css?v=20261104-1">
     <script type="module" src="/assets/js/static-publish.js?v=20261102-2"></script>
-    <script type="module" src="/assets/js/admin.js?v=20261202-1"></script>
+    <script type="module" src="/assets/js/admin.js?v=20261224-1"></script>
   </head>
   <body class="admin-page">
     <header class="admin-header">
@@ -148,6 +148,26 @@
             <p class="admin-message" data-music-track-message role="status" aria-live="polite"></p>
           </form>
           <div class="admin-music-track-list" data-admin-music-tracks></div>
+        </section>
+
+        <section class="admin-panel">
+          <div class="admin-section-heading">
+            <div>
+              <p class="admin-eyebrow">HOMEPAGE CAROUSEL</p>
+              <h2>首页轮播图片</h2>
+            </div>
+            <p class="admin-hint">这里只轮播在此处单独添加的图片；动态和相册中的图片不会自动加入。</p>
+          </div>
+          <form class="admin-upload-form" data-carousel-upload-form>
+            <label class="admin-file-picker" for="carousel-image-files">
+              <span>选择轮播图片</span>
+              <input id="carousel-image-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+            </label>
+            <button class="admin-button admin-button-primary" type="submit">上传并加入首页轮播</button>
+            <p class="admin-message" data-carousel-upload-message role="status" aria-live="polite"></p>
+          </form>
+          <p class="admin-hint">支持 JPG、PNG、WebP、GIF，单张最大 10 MB。首次使用前请在 Supabase SQL Editor 执行 supabase/homepage-carousel.sql。移出轮播不会删除图片文件。</p>
+          <div class="admin-image-grid" data-admin-carousel-images></div>
         </section>
 
         <section class="admin-panel">

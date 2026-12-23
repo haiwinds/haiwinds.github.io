@@ -9,10 +9,11 @@
     <link rel="icon" type="image/png" href="/images/haiwind-favicon.png?v=20261109-1" sizes="64x64">
     <script src="/assets/js/site-theme.js?v=20261102-2"></script>
     <link rel="stylesheet" href="/ananke/css/main.min.d05fb5f317fcf33b3a52936399bdf6f47dc776516e1692e412ec7d76f4a5faa2.css">
-    <link rel="stylesheet" href="/site.css?v=20261205-1">
+    <link rel="stylesheet" href="/site.css?v=20261224-1">
     <script type="module" src="/assets/js/site-shell.js?v=20261026-1"></script>
     <script type="module" src="/assets/js/site-music.js?v=20261105-2"></script>
     <script type="module" src="/assets/js/public-posts.js?v=20261202-1"></script>
+    <script type="module" src="/assets/js/home-carousel.js?v=20261224-1"></script>
   </head>
   <body class="home-page">
     <div class="home-shell" id="top">
@@ -39,7 +40,8 @@
       </aside>
 
       <main class="home-main">
-        <section class="home-hero" aria-labelledby="home-title">
+        <section class="home-hero" data-home-hero aria-labelledby="home-title">
+          <div class="home-hero-slides" data-home-hero-slides aria-hidden="true"></div>
           <div class="page-actions">
             <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到夜间模式" aria-pressed="false">
               <svg class="theme-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -69,6 +71,12 @@
             </div>
           </div>
           <a class="home-scroll-cue" href="#latest-updates" aria-label="向下浏览最新动态"><span></span></a>
+          <div class="home-hero-carousel-controls" data-home-hero-controls hidden>
+            <button type="button" data-home-hero-previous aria-label="上一张轮播图片">‹</button>
+            <span data-home-hero-counter></span>
+            <button type="button" data-home-hero-next aria-label="下一张轮播图片">›</button>
+          </div>
+          <span class="visually-hidden" data-home-hero-status role="status" aria-live="polite"></span>
         </section>
 
         <section class="home-updates" id="latest-updates" aria-labelledby="live-feed-heading">
